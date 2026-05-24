@@ -1,0 +1,237 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Usuario {
+  id              Int       @id @default(autoincrement())
+
+  nome            String    @db.VarChar(120)
+
+  email           String    @unique @db.VarChar(120)
+
+  senha           String?   @db.VarChar(255)
+
+  tipo_usuario    TipoUsuario
+
+  aprovado        Boolean   @default(false)
+
+  ativo           Boolean   @default(true)
+
+  data_criacao    DateTime  @default(now())
+
+  aulas           Aula[]
+
+  respostas       RespostaAluno[]
+
+  progresso       ProgressoAluno[]
+
+  notificacoes    Notificacao[]
+
+  @@map("usuarios")
+}
+enum TipoUsuario {
+  ALUNO
+  PROFESSOR
+  ADMIN
+}
+model Disciplina {
+  id            Int      @id @default(autoincrement())
+
+  nome          String   @db.VarChar(100)
+
+  descricao     String?
+
+  aulas         Aula[]
+
+  @@map("disciplinas")
+}
+model Aula {
+  id                Int       @id @default(autoincrement())
+
+  disciplina_id     Int
+
+  professor_id      Int
+
+  titulo            String    @db.VarChar(150)
+
+  descricao         String?
+
+  ordem             Int
+
+  liberada          Boolean   @default(false)
+
+  data_criacao      DateTime  @default(now())
+
+  disciplina        Disciplina @relation(fields: [disciplina_id], references: [id])
+
+  professor         Usuario @relation(fields: [professor_id], references: [id])
+
+  videos            Video[]
+
+  resumos           Resumo[]
+
+  exercicios        Exercicio[]
+
+  progresso         ProgressoAluno[]
+
+  lives Live[]
+
+  @@map("aulas")
+}
+model Video {
+  id                  Int       @id @default(autoincrement())
+
+  aula_id             Int
+
+  titulo              String?   @db.VarChar(150)
+
+  url_video           String
+
+  ao_vivo             Boolean   @default(false)
+
+  gravado             Boolean   @default(true)
+
+  data_publicacao     DateTime  @default(now())
+
+  aula                Aula @relation(fields: [aula_id], references: [id], onDelete: Cascade)
+
+  @@map("videos")
+}
+model Resumo {
+  id              Int      @id @default(autoincrement())
+
+  aula_id         Int
+
+  conteudo        String
+
+  aula            Aula @relation(fields: [aula_id], references: [id], onDelete: Cascade)
+
+  @@map("resumos")
+}
+model Exercicio {
+  id                          Int       @id @default(autoincrement())
+
+  aula_id                     Int
+
+  titulo                      String?   @db.VarChar(150)
+
+  descricao                   String?
+
+  aproveitamento_minimo       Int       @default(60)
+
+  aula                        Aula @relation(fields: [aula_id], references: [id], onDelete: Cascade)
+
+  questoes                    Questao[]
+
+  @@map("exercicios")
+}
+model Questao {
+  id                    Int      @id @default(autoincrement())
+
+  exercicio_id          Int
+
+  pergunta              String
+
+  alternativa_a         String?
+
+  alternativa_b         String?
+
+  alternativa_c         String?
+
+  alternativa_d         String?
+
+  resposta_correta      String?  @db.Char(1)
+
+  exercicio             Exercicio @relation(fields: [exercicio_id], references: [id], onDelete: Cascade)
+
+  respostas             RespostaAluno[]
+
+  @@map("questoes")
+}
+model RespostaAluno {
+  id                      Int       @id @default(autoincrement())
+
+  aluno_id                Int
+
+  questao_id              Int
+
+  resposta_marcada        String?   @db.Char(1)
+
+  correta                 Boolean?
+
+  data_resposta           DateTime  @default(now())
+
+  aluno                   Usuario @relation(fields: [aluno_id], references: [id])
+
+  questao                 Questao @relation(fields: [questao_id], references: [id])
+
+  @@map("respostas_aluno")
+}
+model ProgressoAluno {
+  id                      Int       @id @default(autoincrement())
+
+  aluno_id                Int
+
+  aula_id                 Int
+
+  porcentagem             Decimal?  @db.Decimal(5,2)
+
+  concluida               Boolean   @default(false)
+
+  liberada                Boolean   @default(false)
+
+  ultima_visualizacao     DateTime?
+
+  aluno                   Usuario @relation(fields: [aluno_id], references: [id])
+
+  aula                    Aula @relation(fields: [aula_id], references: [id])
+
+  @@map("progresso_aluno")
+}
+model Notificacao {
+  id                  Int       @id @default(autoincrement())
+
+  usuario_id          Int
+
+  titulo              String?   @db.VarChar(150)
+
+  mensagem            String?
+
+  lida                Boolean   @default(false)
+
+  data_envio          DateTime  @default(now())
+
+  usuario             Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@map("notificacoes")
+}
+model Live {
+  id                Int       @id @default(autoincrement())
+
+  aula_id           Int
+
+  titulo            String    @db.VarChar(150)
+
+  descricao         String?
+
+  url_live          String
+
+  iniciada          Boolean   @default(false)
+
+  encerrada         Boolean   @default(false)
+
+  data_inicio       DateTime
+
+  data_fim          DateTime?
+
+  data_criacao      DateTime  @default(now())
+
+  aula              Aula @relation(fields: [aula_id], references: [id], onDelete: Cascade)
+
+  @@map("lives")
+}
